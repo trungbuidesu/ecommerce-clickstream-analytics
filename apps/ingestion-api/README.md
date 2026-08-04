@@ -15,6 +15,10 @@ Broker local (từ root repo):
 docker compose up -d
 ```
 
+- Kafka: `localhost:19092`
+- Console UI: http://localhost:28080
+- Topic smoke (structlog): xem [`infra/redpanda/README.md`](../../infra/redpanda/README.md)
+
 ## Run
 
 ```bash

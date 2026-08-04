@@ -39,5 +39,19 @@ services:
       - ./infra/redpanda/create-topics.sh:/scripts/create-topics.sh:ro
     restart: "no"
 
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v2.7.2
+    container_name: clickstream-redpanda-console
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    ports:
+      - "28080:8080"
+    environment:
+      CONFIG_FILEPATH: /etc/redpanda/console-config.yml
+    volumes:
+      - ./infra/redpanda/console-config.yml:/etc/redpanda/console-config.yml:ro
+    restart: unless-stopped
+
 volumes:
   redpanda-data:
