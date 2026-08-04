@@ -12,7 +12,7 @@ ecommerce-clickstream-analytics/
 ├── LICENSE
 ├── README.md                         # (repo README — có thể bổ sung sau)
 ├── .env.example                      # Mẫu biến môi trường (không commit .env)
-├── docker-compose.yml                # Redpanda, Redis, InfluxDB, MinIO, Grafana, …
+├── docker-compose.yml                # Redpanda, Redis, Influx, MinIO, Spark, FOMO, Grafana, Prometheus, cAdvisor
 │
 ├── apps/                             # Ứng dụng chạy được (deployable)
 │   ├── web/                          # Layer 1: React + Vite + Tracking SDK
@@ -20,7 +20,7 @@ ecommerce-clickstream-analytics/
 │   ├── spark-jobs/                   # Layer 4: streaming / batch
 │   │   ├── streaming/
 │   │   └── batch/
-│   └── fomo-api/                     # Layer 6: query Redis cho FOMO (optional)
+│   └── fomo-api/                     # Layer 6: query Redis cho FOMO
 │
 ├── packages/
 │   └── event-schema/                 # Shared data contract (JSON Schema / types)
@@ -31,10 +31,16 @@ ecommerce-clickstream-analytics/
 │
 ├── infra/
 │   ├── redpanda/                     # Layer 3
-│   ├── grafana/                      # Layer 6 dashboards
+│   ├── grafana/                      # Layer 6 dashboards (Heatmap + Containers)
+│   ├── prometheus/                   # Ops: scrape cAdvisor
+│   ├── cadvisor/                     # Ops: Docker container metrics
 │   ├── influxdb/                     # Layer 5 Hot Path
 │   ├── redis/                        # Layer 5 Hot Path
-│   └── minio/                        # Layer 5 Cold Path
+│   ├── minio/                        # Layer 5 Cold Path
+│   └── storage/                      # Smoke read Hot/Cold
+│
+├── docs/
+│   └── GETTING_STARTED.md            # Runbook local
 │
 ├── agent-documents/                  # Spec cho agent & developer (Markdown)
 │   ├── README.md
@@ -73,6 +79,7 @@ ecommerce-clickstream-analytics/
 | `apps/spark-jobs` | 4 | Stream / batch processing |
 | `infra/redis`, `infra/influxdb`, `infra/minio` | 5 | Hot / Cold storage |
 | `apps/fomo-api`, `infra/grafana` | 6 | Khai thác nghiệp vụ |
+| `infra/prometheus`, `infra/cadvisor` | ops | Container CPU/RAM → Grafana Containers |
 | `packages/event-schema` | ngang layer | Contract dùng chung |
 | `agent-documents/` | — | Spec triển khai / agent |
 | `documents/` | — | LaTeX báo cáo môn học |

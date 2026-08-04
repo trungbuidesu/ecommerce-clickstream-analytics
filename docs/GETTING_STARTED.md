@@ -17,12 +17,14 @@ flowchart LR
 
 | Tool | Ghi chú |
 |---|---|
-| Docker Desktop | Compose cho Redpanda, Redis, Influx, MinIO, Spark, FOMO, Grafana |
+| Docker Desktop | Compose: broker, sinks, Spark, FOMO, Grafana, Prometheus, cAdvisor |
 | Node.js 20+ | `apps/web`, `loadgen/playwright` |
 | Python 3.11+ + [uv](https://docs.astral.sh/uv/) | `apps/ingestion-api`, `apps/fomo-api`, smoke scripts |
 | Playwright browsers | Sau `npm ci` trong `loadgen/playwright`: `npx playwright install chromium` |
 
 Không cần JDK trên host nếu chạy Spark qua Docker (`spark-clickstream`).
+
+Compose dùng `mem_limit`/`cpus` tối ưu demo trên host ~**32GB RAM** (Spark 6g / 3 CPU). Điều chỉnh trong [`docker-compose.yml`](../docker-compose.yml) nếu OOM.
 
 ---
 
@@ -34,6 +36,12 @@ Từ **root** repo:
 docker compose up -d
 ```
 
+Lệnh này đã start **spark-clickstream**, **fomo-api**, **grafana**, **prometheus**, **cadvisor** (và sinks). Rebuild Spark khi đổi code job:
+
+```bash
+docker compose up -d --build spark-clickstream
+```
+
 Services chính trong [`docker-compose.yml`](../docker-compose.yml):
 
 | Service | Vai trò |
@@ -43,8 +51,12 @@ Services chính trong [`docker-compose.yml`](../docker-compose.yml):
 | `redis` | Hot path FOMO keys |
 | `influxdb` | Hot path `heatmap_bins` |
 | `minio` + `minio-init` | Cold path bucket `clickstream` (`raw/`, `agg/`) |
+| `spark-clickstream` | Stream processing → Redis / Influx / MinIO |
 | `fomo-api` | HTTP đọc Redis (host `:18000`) |
-| `grafana` | Heatmap dashboard (host `:13000`) |
+| `grafana` | Heatmap (Influx) + Containers (Prometheus) `:13000` |
+| `prometheus` | Scrape cAdvisor + docker-stats (`:19090`) |
+| `cadvisor` | cgroup metrics (`:18080`; Desktop often no per-container names) |
+| `docker-stats-exporter` | Docker Stats API → Grafana Containers (`:19487`) |
 
 `redpanda-init` chạy một lần khi healthy — tạo topic `clickstream.raw-events` / `clickstream.invalid-events`.
 
@@ -56,8 +68,11 @@ Kiểm tra nhanh:
 - MinIO Console: http://localhost:19001 (`minioadmin` / `minioadmin`)
 - FOMO health: http://localhost:18000/health
 - Grafana: http://localhost:13000 (`admin` / `admin`)
+- Prometheus: http://localhost:19090
+- cAdvisor: http://localhost:18080
+- docker-stats-exporter: http://localhost:19487
 
-Chi tiết từng sink: [infra/redpanda](../infra/redpanda/README.md), [infra/redis](../infra/redis/README.md), [infra/influxdb](../infra/influxdb/README.md), [infra/minio](../infra/minio/README.md), [infra/grafana](../infra/grafana/README.md).
+Chi tiết: [infra/redpanda](../infra/redpanda/README.md), [infra/redis](../infra/redis/README.md), [infra/influxdb](../infra/influxdb/README.md), [infra/minio](../infra/minio/README.md), [infra/grafana](../infra/grafana/README.md), [infra/prometheus](../infra/prometheus/README.md), [infra/cadvisor](../infra/cadvisor/README.md).
 
 ---
 
@@ -117,7 +132,7 @@ docker compose up -d --build spark-clickstream
 docker compose logs -f spark-clickstream
 ```
 
-Trong Compose, job dùng `redpanda:9092`, Redis/Influx/MinIO nội bộ. Demo defaults: window **5s**, watermark **30s**, Redis TTL **120s**.
+Trong Compose: `redpanda:9092`, Redis/Influx/MinIO nội bộ; window **5s**, watermark **30s**, Redis TTL **120s**, `SPARK_DRIVER_MEMORY=2g` dưới `mem_limit: 6g`.
 
 Local (cần JDK 17+): xem [apps/spark-jobs/README.md](../apps/spark-jobs/README.md).
 
@@ -157,27 +172,23 @@ Xem [loadgen/playwright/README.md](../loadgen/playwright/README.md).
 
 ---
 
-## 6. Verify 3 path
+## 6. Verify 3 path (+ containers)
 
 Đợi vài micro-batch Spark (khoảng 10–30s sau traffic) rồi kiểm tra:
 
 | Path | Cách verify |
 |---|---|
-| **Hot — FOMO / Redis** | Product detail: badge *“N người đang xem…”*; hoặc `GET http://localhost:18000/v1/fomo/active-users?page_type=product_detail` → `active_users > 0` |
-| **Hot — Grafana / Influx** | http://localhost:13000/d/clickstream-heatmap/heatmap — Last 15m: Events, By page type, Bins có data |
-| **Cold — MinIO** | Console http://localhost:19001 — bucket `clickstream`, dưới `raw/` và `agg/` có Parquet theo `dt=` / `hour=` |
+| **Hot — FOMO / Redis** | Product detail: badge theo `page_type` (vd. *“… các trang product detail”*); `GET …/v1/fomo/active-users?page_type=product_detail` → `active_users > 0` |
+| **Hot — Grafana / Influx** | http://localhost:13000/d/clickstream-heatmap/heatmap — Last 15m có data |
+| **Cold — MinIO** | http://localhost:19001 — `raw/` + `agg/` Parquet |
+| **Ops — Containers** | http://localhost:13000/d/containers/containers — series `clickstream-*` |
 
-Checklist đầy đủ đã chạy E2E: [agent-documents/logs/layers/e2e-verify.checklist.md](../agent-documents/logs/layers/e2e-verify.checklist.md).  
+Checklist E2E: [agent-documents/logs/layers/e2e-verify.checklist.md](../agent-documents/logs/layers/e2e-verify.checklist.md).  
 Playwright 3-path: [agent-documents/logs/layers/playwright-3path-verify.checklist.md](../agent-documents/logs/layers/playwright-3path-verify.checklist.md).
 
-Smoke storage (optional):
+Smoke storage: xem [infra/storage/README.md](../infra/storage/README.md) (`uv run` từ `apps/spark-jobs` theo README đó).
 
-```bash
-# từ root / theo README infra/storage
-# ví dụ: python infra/storage/smoke_read.py (xem infra/storage/README.md)
-```
-
-ML PoC đọc Parquet: [apps/spark-jobs/batch/README.md](../apps/spark-jobs/batch/README.md).
+ML PoC: [apps/spark-jobs/batch/README.md](../apps/spark-jobs/batch/README.md).
 
 ---
 
@@ -185,15 +196,17 @@ ML PoC đọc Parquet: [apps/spark-jobs/batch/README.md](../apps/spark-jobs/batc
 
 | Triệu chứng | Hướng xử lý |
 |---|---|
-| Playwright: `Executable doesn't exist` / thiếu `chrome.exe` | `cd loadgen/playwright` rồi `npx playwright install chromium` |
-| Port đã dùng (9092, 3000, 6379, …) | Stack dùng port host đã đổi (`19092`, `13000`, `16379`, …) — xem bảng ở [README](../README.md) |
-| FOMO luôn `active_users: 0` | Chưa có traffic `product_detail`, Spark chưa sink Redis, hoặc TTL 120s hết; xem `docker compose logs spark-clickstream` |
-| Grafana “No data” | Time range Last 15m; Spark → Influx; đợi vài batch sau khi có mouse/click |
-| MinIO trống `raw/` / `agg/` | Spark chưa `sink_minio_*_ok`; kiểm tra health MinIO + log Spark |
-| Ingestion không produce | `docker compose ps` Redpanda healthy; `REDPANDA_BOOTSTRAP_SERVERS=localhost:19092`; log API `produce_ok` |
-| Web không gửi batch | Ingestion `:8000` up; CORS / `VITE_INGESTION_URL`; DevTools Network |
+| Playwright: `Executable doesn't exist` | `npx playwright install chromium` trong `loadgen/playwright` |
+| Port đã dùng | Xem bảng port [README](../README.md) (`19092`, `13000`, `19090`, `18080`, …) |
+| FOMO `active_users: 0` | Traffic `product_detail`, Spark sink Redis, TTL 120s; `docker compose logs spark-clickstream` |
+| Grafana Heatmap “No data” | Last 15m; đợi batch sau mouse/click |
+| Containers “No data” | `prometheus` + `docker-stats-exporter` up; Targets http://localhost:19090/targets (job `docker-stats`); cAdvisor alone thường không có tên `clickstream-*` trên Desktop |
+| Spark OOM / restart loop | Giảm load hoặc tăng `mem_limit` Spark; giữ `SPARK_DRIVER_MEMORY` dưới cap |
+| cAdvisor / docker.sock errors | Xem [infra/cadvisor/README.md](../infra/cadvisor/README.md); WSL2 backend |
+| MinIO trống `raw/` / `agg/` | Log Spark `sink_minio_*_ok` |
+| Ingestion không produce | Redpanda healthy; `REDPANDA_BOOTSTRAP_SERVERS=localhost:19092` |
 
-Reset dữ liệu broker/volume (phá hủy local data):
+Reset volumes:
 
 ```bash
 docker compose down -v
@@ -206,11 +219,10 @@ docker compose up -d
 
 | Tài liệu | Nội dung |
 |---|---|
-| [system-overview.md](../agent-documents/system-overview.md) | Mục tiêu, Hot/Cold, data contract |
+| [system-overview.md](../agent-documents/system-overview.md) | Mục tiêu, Hot/Cold, data contract, ops metrics |
 | [layers/README.md](../agent-documents/layers/README.md) | Index Layer 1–6 |
-| [layer-01 … layer-06](../agent-documents/layers/) | Spec từng layer |
+| [infra/prometheus](../infra/prometheus/README.md) / [infra/cadvisor](../infra/cadvisor/README.md) | Container metrics |
 | [logs/layers/*.checklist.md](../agent-documents/logs/layers/) | Checklist implement / verify |
 | [AGENTS.md](../AGENTS.md) | Orchestration agent |
-| [coding-rules.md](../agent-documents/coding-rules.md) / [commit-rules.md](../agent-documents/commit-rules.md) | Quy ước code & commit |
 
 `documents/` dành cho báo cáo LaTeX — không lẫn với runbook này hay `agent-documents/`.

@@ -102,8 +102,8 @@ Validate tối thiểu:
   "batch_id": "batch_01J4ABCD1234",
   "event_id": "evt_01J4E002",
   "event_type": "add_to_cart",
-  "event_timestamp": 1715012345901,
-  "ingest_timestamp": 1715012346000,
+  "timestamp": 1715012345901,
+  "ingest_timestamp": "2024-05-06T12:19:06.000Z",
   "session_id": "sess_9876abc123",
   "anonymous_user_id": "anon_456def",
   "page_url": "/products/iphone-15-pro",
@@ -135,7 +135,7 @@ Thành công:
   "batch_id": "batch_01J4ABCD1234",
   "accepted_events": 24,
   "rejected_events": 0,
-  "ingest_timestamp": 1715012346000
+  "ingest_timestamp": "2024-05-06T12:19:06.000Z"
 }
 ```
 
@@ -177,7 +177,7 @@ Topic đích (chi tiết ở Layer 3):
 - [ ] Flatten batch → normalized events có `ingest_timestamp`.
 - [ ] Produce vào `clickstream.raw-events`; invalid vào topic riêng.
 - [ ] API **stateless**; response nhanh; không business logic nặng.
-- [ ] Mỗi event có `event_id`, `session_id`, `event_timestamp`, `ingest_timestamp`.
+- [ ] Mỗi event có `event_id`, `session_id`, `timestamp`, `ingest_timestamp` (ISO-8601).
 
 ---
 

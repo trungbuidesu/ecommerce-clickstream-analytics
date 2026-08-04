@@ -11,9 +11,10 @@
 
 Layer 6 biến dữ liệu đã lưu thành giá trị người dùng / demo đồ án nhìn thấy được:
 
-1. **FOMO UI** — ví dụ “120 người đang xem sản phẩm này” (đọc Redis, latency thấp).
-2. **Grafana Heatmap** — dashboard realtime / near-realtime từ InfluxDB.
-3. **AI / ML Pipeline** — đọc Parquet trên MinIO cho recommendation hoặc phân tích hành vi (phạm vi đồ án: pipeline đọc được dữ liệu cold path).
+1. **FOMO UI** — số active users **theo `page_type`** (vd. `product_detail`), không theo từng SKU/product_id. Ví dụ: “120 người đang xem các trang product detail” (đọc Redis key `page:{page_type}:active_users`, latency thấp).
+2. **Grafana Heatmap** — dashboard realtime / near-realtime từ InfluxDB (clickstream business metrics).
+3. **Grafana Containers** — CPU/RAM container qua cAdvisor → Prometheus (infra metrics; tách khỏi heatmap).
+4. **AI / ML Pipeline** — đọc Parquet trên MinIO cho recommendation hoặc phân tích hành vi (phạm vi đồ án: pipeline đọc được dữ liệu cold path).
 
 ---
 
@@ -36,20 +37,23 @@ Layer 6 biến dữ liệu đã lưu thành giá trị người dùng / demo đ�
 
 | Thành phần | Công nghệ | Nguồn dữ liệu |
 |---|---|---|
-| FOMO badge | React component + optional FastAPI | Redis |
-| Heatmap dashboard | Grafana | InfluxDB |
-| ML / analytics | Python notebooks / batch jobs | MinIO Parquet |
+| FOMO badge | React + `fomo-api` | Redis `page:{page_type}:active_users` |
+| Heatmap dashboard | Grafana | InfluxDB `heatmap_bins` |
+| Containers dashboard | Grafana + Prometheus + cAdvisor | Container CPU/RAM |
+| ML / analytics | Python batch | MinIO Parquet |
 
 ---
 
 ## 4. Luồng dữ liệu trong layer
 
 ```text
-Redis  --low latency query--> FOMO UI / fomo-api
-InfluxDB --Flux/SQL----------> Grafana Heatmap
+Redis  --low latency query--> FOMO UI / fomo-api   (page_type scope)
+InfluxDB --Flux--------------> Grafana Heatmap      (clickstream)
+cAdvisor --> Prometheus -----> Grafana Containers   (CPU/RAM containers)
 MinIO   --batch/ad-hoc read--> AI/ML pipeline
 ```
 
+**Phân biệt:** clickstream metrics (`heatmap_bins` / FOMO Redis) ≠ container metrics (cAdvisor/Prometheus).
 ---
 
 ## 5. Hợp đồng dữ liệu (input / output)

@@ -79,8 +79,8 @@ graph TD
 
 ## Độ sâu tài liệu
 
-- **Layer 1–2:** đặc tả chi tiết (đủ để implement).
-- **Layer 3–6:** thiết kế kiến trúc định hướng (chưa implement đầy đủ thì không bịa API).
+- **Layer 1–6:** đặc tả + demo đã implement end-to-end (xem checklist `logs/layers/`).
+- Chi tiết contract chốt: `infra/*/README.md` và code — ưu tiên hơn ví dụ lịch sử trong markdown nếu lệch.
 
 ## Tài liệu liên quan
 

@@ -2,6 +2,8 @@
 
 Pipeline demo thu thập hành vi người dùng (chuột, click, `add_to_cart`, …), stream qua Redpanda + Spark, rồi định tuyến **Hot Path** (Redis / InfluxDB) và **Cold Path** (MinIO Parquet) để phục vụ FOMO UI, Grafana heatmap, và đọc batch AI/ML.
 
+Container CPU/RAM: **cAdvisor → Prometheus → Grafana** (dashboard Containers) — tách khỏi clickstream Influx.
+
 ## Kiến trúc
 
 ```mermaid
@@ -36,6 +38,14 @@ graph TD
         ML[AI_ML_Pipeline]
     end
 
+    subgraph Ops[Ops_metrics]
+        cAdvisor[cAdvisor]
+        Prom[Prometheus]
+        GrafOps[Grafana_Containers]
+        cAdvisor --> Prom
+        Prom --> GrafOps
+    end
+
     Web -->|"1_batch_JSON"| API
     API -->|"2_produce"| RP
     RP -->|"3_consume"| Spark
@@ -49,7 +59,7 @@ graph TD
 
 ## Quick start
 
-Từ root repo (cần Docker Desktop):
+Từ root repo (cần Docker Desktop). `docker compose up -d` đã gồm Spark, FOMO, Grafana, Prometheus, cAdvisor (có `mem_limit`/`cpus` demo ~32GB host):
 
 ```bash
 docker compose up -d
@@ -66,9 +76,9 @@ cd apps/web && npm ci && cp .env.example .env && npm run dev
 cd apps/ingestion-api && uv sync && cp .env.example .env && uv run uvicorn app.main:app --reload --port 8000
 ```
 
-FOMO API và Grafana đã có trong Compose (`:18000`, `:13000`). Mở shop: http://localhost:5173
+FOMO API và Grafana trong Compose (`:18000`, `:13000`). Mở shop: http://localhost:5173
 
-Hướng dẫn đầy đủ (prereq, Spark, Playwright, verify 3 path, troubleshooting): **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
+Hướng dẫn đầy đủ: **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
 
 ## Port host (canonical)
 
@@ -78,6 +88,9 @@ Hướng dẫn đầy đủ (prereq, Spark, Playwright, verify 3 path, troublesh
 | Ingestion API | `8000` |
 | FOMO API | `18000` |
 | Grafana | `13000` (`admin` / `admin`) |
+| Prometheus | `19090` |
+| cAdvisor | `18080` |
+| docker-stats-exporter | `19487` |
 | Redpanda Kafka | `19092` |
 | Redpanda Console | `28080` |
 | Redis | `16379` |
@@ -86,9 +99,10 @@ Hướng dẫn đầy đủ (prereq, Spark, Playwright, verify 3 path, troublesh
 
 ## Verify nhanh
 
-1. **FOMO** — mở product detail (vd. iPhone); badge kiểu *“N người đang xem…”* sau khi Spark ghi Redis.
-2. **Grafana** — http://localhost:13000/d/clickstream-heatmap/heatmap — Events / By page type / Bins có data.
-3. **MinIO** — http://localhost:19001 — bucket `clickstream`, prefix `raw/` và `agg/`.
+1. **FOMO** — product detail; badge theo `page_type` (vd. *“… các trang product detail”*) sau Spark → Redis.
+2. **Grafana Heatmap** — http://localhost:13000/d/clickstream-heatmap/heatmap
+3. **Grafana Containers** — http://localhost:13000/d/containers/containers (CPU/RAM `clickstream-*`)
+4. **MinIO** — http://localhost:19001 — bucket `clickstream`, `raw/` + `agg/`
 
 ## Tài liệu
 
@@ -103,4 +117,4 @@ Hướng dẫn đầy đủ (prereq, Spark, Playwright, verify 3 path, troublesh
 
 - [apps/web](apps/web/README.md) · [apps/ingestion-api](apps/ingestion-api/README.md) · [apps/spark-jobs](apps/spark-jobs/README.md) · [apps/fomo-api](apps/fomo-api/README.md)
 - [loadgen/playwright](loadgen/playwright/README.md)
-- [infra/redpanda](infra/redpanda/README.md) · [infra/redis](infra/redis/README.md) · [infra/influxdb](infra/influxdb/README.md) · [infra/minio](infra/minio/README.md) · [infra/grafana](infra/grafana/README.md) · [infra/storage](infra/storage/README.md)
+- [infra/redpanda](infra/redpanda/README.md) · [infra/redis](infra/redis/README.md) · [infra/influxdb](infra/influxdb/README.md) · [infra/minio](infra/minio/README.md) · [infra/grafana](infra/grafana/README.md) · [infra/prometheus](infra/prometheus/README.md) · [infra/cadvisor](infra/cadvisor/README.md) · [infra/storage](infra/storage/README.md)

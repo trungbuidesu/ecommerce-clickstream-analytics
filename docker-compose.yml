@@ -27,6 +27,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    mem_limit: 2g
+    cpus: 1.0
 
   redpanda-init:
     image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
@@ -52,6 +54,8 @@ services:
     volumes:
       - ./infra/redpanda/console-config.yml:/etc/redpanda/console-config.yml:ro
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
 
   # Layer 4/5 storage (host ports avoid common clashes)
   # Redis hot path: keys page:{page_type}:active_users, TTL via Spark REDIS_TTL_SEC=120
@@ -66,6 +70,8 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
 
   # Influx hot path: measurement heatmap_bins; bucket retention 7d (Layer 5 chốt)
   influxdb:
@@ -90,6 +96,8 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    mem_limit: 1.5g
+    cpus: 1.0
 
   # MinIO cold path: prefixes raw/ + agg/ under bucket clickstream
   minio:
@@ -111,6 +119,8 @@ services:
       retries: 10
       start_period: 15s
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
 
   minio-init:
     image: minio/mc:latest
@@ -147,6 +157,8 @@ services:
       KAFKA_TOPIC: clickstream.raw-events
       KAFKA_STARTING_OFFSETS: earliest
       SPARK_MASTER: "local[*]"
+      # Keep JVM under container mem_limit (6g)
+      SPARK_DRIVER_MEMORY: "2g"
       CHECKPOINT_PATH: /tmp/spark-checkpoints/clickstream
       WINDOW_DURATION: "5 seconds"
       WATERMARK_DELAY: "30 seconds"
@@ -169,6 +181,8 @@ services:
     volumes:
       - spark-checkpoints:/tmp/spark-checkpoints
     restart: unless-stopped
+    mem_limit: 6g
+    cpus: 3.0
 
   # Layer 6: FOMO API (host 18000 avoids clash with local ingestion :8000)
   fomo-api:
@@ -188,14 +202,78 @@ services:
       REDIS_PORT: "6379"
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
 
-  # Layer 6: Grafana heatmap (host 13000 avoids clash with local :3000)
+  # Ops: cAdvisor (best-effort). On Docker Desktop + containerd storage it often
+  # cannot resolve overlayfs layerdb — keep for scrape/health demos; per-container
+  # series for Grafana come from docker-stats-exporter below.
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: clickstream-cadvisor
+    privileged: true
+    ports:
+      # Host 18080 avoids clash with common :8080 tools
+      - "18080:8080"
+    command:
+      - --housekeeping_interval=15s
+      - --docker_only=true
+      - --enable_metrics=cpu,memory,network,cpuLoad,process
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+
+  # Docker Stats API exporter — works on Docker Desktop when cAdvisor cannot
+  # enumerate containers (missing overlayfs layerdb under /var/lib/docker).
+  docker-stats-exporter:
+    image: wywywywy/docker_stats_exporter:latest
+    container_name: clickstream-docker-stats
+    ports:
+      - "19487:9487"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: clickstream-prometheus
+    depends_on:
+      - cadvisor
+      - docker-stats-exporter
+    ports:
+      # Host 19090 avoids clash with other local Prometheus on 9090
+      - "19090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+
+  # Layer 6: Grafana (heatmap Influx + containers Prometheus); host 13000
   grafana:
     image: grafana/grafana:11.5.2
     container_name: clickstream-grafana
     depends_on:
       influxdb:
         condition: service_healthy
+      prometheus:
+        condition: service_started
     ports:
       - "13000:3000"
     environment:
@@ -209,6 +287,8 @@ services:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
     restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
 
 volumes:
   redpanda-data:
@@ -216,3 +296,4 @@ volumes:
   minio-data:
   spark-checkpoints:
   grafana-data:
+  prometheus-data:

@@ -70,37 +70,39 @@ Layer 6 consumers (FOMO API, Grafana, ML jobs)
 | InfluxDB | Flux / SQL | Grafana heatmap |
 | MinIO | List + read Parquet | Batch ML / notebook |
 
-Ví dụ Redis (định hướng):
+Ví dụ Redis (chốt demo):
 
 ```text
-page:iphone-15-pro:active_users = 120
+page:product_detail:active_users = 120
 ```
 
-Ví dụ MinIO path (định hướng):
+TTL **120s**. Key theo **`page_type`**, không theo product_id/SKU.
+
+Ví dụ MinIO path (chốt demo):
 
 ```text
 s3://clickstream/raw/dt=YYYY-MM-DD/hour=HH/*.parquet
-s3://clickstream/agg/dt=YYYY-MM-DD/*.parquet
+s3://clickstream/agg/dt=YYYY-MM-DD/hour=HH/*.parquet
 ```
 
 ---
 
 ## 6. Cấu hình / thông số mặc định (demo)
 
-- Redis: TTL ngắn cho key realtime (ví dụ vài chục giây–vài phút — chốt khi implement).
-- InfluxDB: retention bucket phù hợp demo (không cần giữ mãi mãi).
-- MinIO: compression Parquet; mục tiêu giảm dung lượng đáng kể so với raw JSON.
+- Redis: TTL **120s** cho `page:{page_type}:active_users`.
+- InfluxDB: measurement `heatmap_bins`; bucket retention **7d** (áp dụng lúc volume init lần đầu).
+- MinIO: Parquet Snappy; prefixes `raw/` + `agg/` dưới bucket `clickstream`.
 
 ---
 
 ## 7. Tiêu chí hoàn thành (checklist)
 
-- [ ] Redis, InfluxDB, MinIO chạy được qua Docker Compose.
-- [ ] Spark ghi được vào cả 3 sink (khi L4 sẵn sàng).
-- [ ] Có quy ước key / measurement / object prefix được ghi rõ.
-- [ ] Layer 6 đọc thử được ít nhất Redis và InfluxDB.
+Checklist vận hành / implement: [`logs/layers/layer-05-storage-tiering.checklist.md`](../logs/layers/layer-05-storage-tiering.checklist.md) (đã done). Tóm tắt:
 
----
+- Redis, InfluxDB, MinIO qua Docker Compose.
+- Spark ghi cả 3 sink.
+- Quy ước key / measurement / prefix ghi tại `infra/*/README.md`.
+- Layer 6 đọc Redis (FOMO) và InfluxDB (Grafana).
 
 ## 8. Liên kết layer trước / sau
 

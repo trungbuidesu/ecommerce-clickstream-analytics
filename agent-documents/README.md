@@ -9,7 +9,9 @@ Hub người đọc / GitHub: [`README.md`](../README.md). Runbook local: [`docs
 | File | Vai trò |
 |---|---|
 | [../README.md](../README.md) | Entry root: quick start, ports, links |
-| [../docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md) | Runbook bring-up + verify 3 path |
+| [../docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md) | Runbook bring-up + verify 3 path + Containers |
+| [../infra/prometheus/README.md](../infra/prometheus/README.md) | Prometheus scrape cAdvisor |
+| [../infra/cadvisor/README.md](../infra/cadvisor/README.md) | cAdvisor container metrics |
 | [system-overview.md](./system-overview.md) | Tổng quan hệ thống, Hot/Cold Path, data contract rút gọn |
 | [layers/README.md](./layers/README.md) | Index 6 layer + sơ đồ end-to-end |
 | [layers/layer-01-data-collection.md](./layers/layer-01-data-collection.md) | Layer 1 – thu thập & giả lập |

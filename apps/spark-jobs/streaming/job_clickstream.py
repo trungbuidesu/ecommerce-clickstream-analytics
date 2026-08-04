@@ -23,9 +23,11 @@ from streaming.transform import (
 
 def build_spark(master: str, packages: str) -> SparkSession:
     """Tạo SparkSession local; Kafka jars đã có trong image (không cần Ivy)."""
+    driver_memory = os.getenv("SPARK_DRIVER_MEMORY", "2g")
     builder = (
         SparkSession.builder.appName("clickstream-mouse-tracking")
         .master(master)
+        .config("spark.driver.memory", driver_memory)
         .config("spark.sql.shuffle.partitions", "4")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.ui.enabled", "false")

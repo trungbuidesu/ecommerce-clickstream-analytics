@@ -50,7 +50,9 @@ export function FomoBadge({
       className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900"
     >
       {count > 0
-        ? `${count} người đang xem sản phẩm này`
+        ? pageType === 'product_detail'
+          ? `${count} người đang xem các trang product detail`
+          : `${count} người đang xem trang loại này`
         : 'Số người xem realtime sẽ đến từ Hot Path (Layer 6)'}
     </p>
   )

@@ -95,7 +95,8 @@ graph TD
 
 ## 4. Hot Path và Cold Path
 
-**Hot Path – Redis:** trạng thái tức thời, ví dụ `page:…:active_users = 120`. Frontend/FOMO query với mục tiêu latency thấp.
+**Hot Path – Redis:** trạng thái tức thời theo **`page_type`**, ví dụ `page:product_detail:active_users = 120`. Frontend/FOMO query với mục tiêu latency thấp (không theo từng product_id).
+
 
 **Hot Path – InfluxDB:** chuỗi dữ liệu không gian–thời gian. Grafana query để render heatmap gần realtime.
 
@@ -175,11 +176,16 @@ Sau Ingestion: flatten thành normalized event + `ingest_timestamp`, produce và
 | Path | Vai trò |
 |---|---|
 | [`README.md`](../README.md) | Entry root: overview, quick start, ports |
-| [`docs/GETTING_STARTED.md`](../docs/GETTING_STARTED.md) | Runbook local end-to-end |
+| [`docs/GETTING_STARTED.md`](../docs/GETTING_STARTED.md) | Runbook local end-to-end (gồm Prometheus / cAdvisor) |
+| [`infra/prometheus/README.md`](../infra/prometheus/README.md) | Scrape container metrics |
+| [`infra/cadvisor/README.md`](../infra/cadvisor/README.md) | Export Docker metrics (Desktop caveats) |
 | [`AGENTS.md`](../AGENTS.md) | Orchestration cho AI agent |
 | [`repository-structure.md`](./repository-structure.md) | Cây thư mục monorepo mục tiêu |
 | [`coding-rules.md`](./coding-rules.md) / [`commit-rules.md`](./commit-rules.md) | Quy ước code & commit |
 | `agent-documents/` | Spec kỹ thuật cho agent & dev |
 | `documents/` | Báo cáo LaTeX (học thuật) — **không** lẫn với `agent-documents/` |
 
-Stack mặc định: React + Vite + TypeScript + Tailwind (web), FastAPI (ingestion), Redpanda, Spark, Redis, InfluxDB, MinIO, Grafana.
+Stack mặc định: React + Vite + TypeScript + Tailwind (web), FastAPI (ingestion + FOMO), Redpanda, Spark, Redis, InfluxDB, MinIO, Grafana; ops: cAdvisor + Prometheus (container CPU/RAM, không thay heatmap Influx).
+
+**Ops vs business:** clickstream metrics = Influx/`heatmap_bins` + FOMO Redis; container metrics = cAdvisor → Prometheus → Grafana dashboard **Containers**.
+

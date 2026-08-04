@@ -2,7 +2,7 @@
 
 PySpark Structured Streaming: Redpanda → filter/mask → window+bin heatmap → Redis / InfluxDB / MinIO.
 
-**Recommended on Windows:** run the job via Docker Compose (`spark-clickstream` service) — image includes Java + Spark.
+**Recommended on Windows:** run the job via Docker Compose (`spark-clickstream` service) — image includes Java + Spark. Compose sets `mem_limit: 6g`, `cpus: 3.0`, and `SPARK_DRIVER_MEMORY=2g`.
 
 ## Setup sinks + broker
 

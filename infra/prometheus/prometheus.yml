@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # Primary per-container series on Docker Desktop (cAdvisor often lacks names)
+  - job_name: docker-stats
+    metrics_path: /
+    static_configs:
+      - targets: ["docker-stats-exporter:9487"]
