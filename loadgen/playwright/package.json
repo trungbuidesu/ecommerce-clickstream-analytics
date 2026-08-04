@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "scripts": {
     "test": "playwright test",
-    "test:ui": "playwright test --ui"
+    "test:ui": "playwright test --ui",
+    "test:load:light": "playwright test --workers=1 --repeat-each=3",
+    "test:load:medium": "playwright test --workers=3 --repeat-each=5",
+    "test:load:heavy": "playwright test --workers=5 --repeat-each=8"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0"

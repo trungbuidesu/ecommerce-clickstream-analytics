@@ -46,3 +46,14 @@ Thumbs.db
 data/spark-checkpoints/
 data/spark-cold/
 apps/spark-jobs/data/
+
+# Experiment raw exports (keep summary.md / REPORT.md)
+docs/experiments/results/*/k6-summary.json
+docs/experiments/results/*/metrics-*.json
+!docs/experiments/results/_template.md
+!docs/experiments/results/**/REPORT.md
+!docs/experiments/results/**/summary.md
+
+# Local tool binaries (e.g. portable k6)
+tools/
+

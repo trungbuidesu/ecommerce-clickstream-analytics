@@ -157,6 +157,14 @@ npx playwright install chromium
 npx playwright test --headed --workers=1
 ```
 
+Ma trận intensity (light/medium/heavy):
+
+```powershell
+npm run test:load:light
+npm run test:load:medium
+npm run test:load:heavy
+```
+
 Làm chậm action để quan sát:
 
 ```powershell
@@ -169,6 +177,14 @@ npx playwright test --headed --workers=1
 Nếu lỗi `Executable doesn't exist` → chạy lại `npx playwright install chromium` (hoặc `npx playwright install`).
 
 Xem [loadgen/playwright/README.md](../loadgen/playwright/README.md).
+
+### k6 API stress + protocol thực nghiệm
+
+Stress thẳng Ingestion (`POST /v1/events/batch`): [loadgen/k6/README.md](../loadgen/k6/README.md).
+
+Thu thập metrics / tóm tắt run: [loadgen/eval/README.md](../loadgen/eval/README.md).
+
+Protocol đầy đủ (factors, SLO, checklist): [EXPERIMENT_DESIGN.md](./EXPERIMENT_DESIGN.md).
 
 ---
 

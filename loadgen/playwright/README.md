@@ -1,6 +1,8 @@
 # Playwright loadgen (Layer 1)
 
-Simulates a browser shopping session against `apps/web`.
+Simulates browser shopping sessions against `apps/web`.
+
+Protocol thực nghiệm: [docs/EXPERIMENT_DESIGN.md](../../docs/EXPERIMENT_DESIGN.md).
 
 ## Setup
 
@@ -11,7 +13,7 @@ npx playwright install chromium
 
 Nếu lỗi thiếu `chrome.exe` / `Executable doesn't exist`, chạy lại `npx playwright install chromium` (hoặc `npx playwright install`).
 
-## Run
+## Run (single / headed)
 
 Start nothing manually if using config `webServer`, or run web separately:
 
@@ -19,11 +21,23 @@ Start nothing manually if using config `webServer`, or run web separately:
 npm test
 ```
 
-Headed (xem cửa sổ Chromium) + chậm action:
+Headed + chậm action:
 
 ```powershell
 $env:PW_SLOW_MO='1000'
 npx playwright test --headed --workers=1
 ```
 
-Runbook đầy đủ (stack + verify): [docs/GETTING_STARTED.md](../../docs/GETTING_STARTED.md).
+## Load matrix (intensity)
+
+| npm script | Workers | `repeat-each` | Map intensity |
+|---|---|---|---|
+| `npm run test:load:light` | 1 | 3 | light |
+| `npm run test:load:medium` | 3 | 5 | medium |
+| `npm run test:load:heavy` | 5 | 8 | heavy |
+
+Chạy **một** intensity tại một thời điểm. Stack (Compose + ingestion + Spark) phải up theo [GETTING_STARTED](../../docs/GETTING_STARTED.md).
+
+Sau run: thu thập metrics với [../eval/README.md](../eval/README.md).
+
+Runbook: [docs/GETTING_STARTED.md](../../docs/GETTING_STARTED.md).

@@ -110,6 +110,8 @@ Hướng dẫn đầy đủ: **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md
 |---|---|
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Runbook local end-to-end |
 | [docs/STREAMING_CONCEPTS.md](docs/STREAMING_CONCEPTS.md) | Window, watermark, bin, SDK batch vs Spark |
+| [docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md) | Protocol thực nghiệm (Playwright + k6 + metrics) |
+| [docs/experiments/results/k6-light-20260805T053539/REPORT.md](docs/experiments/results/k6-light-20260805T053539/REPORT.md) | Báo cáo mẫu k6 light (metrics + diagram) |
 | [agent-documents/system-overview.md](agent-documents/system-overview.md) | Tổng quan hệ thống + data contract |
 | [agent-documents/layers/README.md](agent-documents/layers/README.md) | Index 6 layer |
 | [AGENTS.md](AGENTS.md) | Orchestration cho AI agent |
@@ -117,5 +119,5 @@ Hướng dẫn đầy đủ: **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md
 ### App / infra README
 
 - [apps/web](apps/web/README.md) · [apps/ingestion-api](apps/ingestion-api/README.md) · [apps/spark-jobs](apps/spark-jobs/README.md) · [apps/fomo-api](apps/fomo-api/README.md)
-- [loadgen/playwright](loadgen/playwright/README.md)
+- [loadgen/playwright](loadgen/playwright/README.md) · [loadgen/k6](loadgen/k6/README.md) · [loadgen/eval](loadgen/eval/README.md)
 - [infra/redpanda](infra/redpanda/README.md) · [infra/redis](infra/redis/README.md) · [infra/influxdb](infra/influxdb/README.md) · [infra/minio](infra/minio/README.md) · [infra/grafana](infra/grafana/README.md) · [infra/prometheus](infra/prometheus/README.md) · [infra/cadvisor](infra/cadvisor/README.md) · [infra/storage](infra/storage/README.md)

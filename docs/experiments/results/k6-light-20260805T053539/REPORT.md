@@ -158,6 +158,19 @@ Không thấy OOM/restart Spark trong cửa sổ chạy (container vẫn `Up`).
 
 ---
 
+## Slide assets
+
+PNG biểu đồ cho deck: thư mục [`charts/`](./charts/) — catalog [SLIDE_CHARTS.md](./SLIDE_CHARTS.md).
+
+Tái tạo:
+
+```powershell
+cd apps/spark-jobs
+uv run --with matplotlib python ../../loadgen/eval/render_slide_charts.py
+```
+
+---
+
 ## 8. Tái lập
 
 ```powershell

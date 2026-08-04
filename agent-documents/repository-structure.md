@@ -27,7 +27,8 @@ ecommerce-clickstream-analytics/
 │
 ├── loadgen/                          # Layer 1: giả lập traffic
 │   ├── playwright/                   # Browser-real sessions
-│   └── k6/                           # Stress trực tiếp Ingestion API
+│   ├── k6/                           # Stress trực tiếp Ingestion API
+│   └── eval/                         # Collect / summarize experiment metrics
 │
 ├── infra/
 │   ├── redpanda/                     # Layer 3
@@ -40,7 +41,10 @@ ecommerce-clickstream-analytics/
 │   └── storage/                      # Smoke read Hot/Cold
 │
 ├── docs/
-│   └── GETTING_STARTED.md            # Runbook local
+│   ├── GETTING_STARTED.md            # Runbook local
+│   ├── STREAMING_CONCEPTS.md         # Window / watermark / bin
+│   ├── EXPERIMENT_DESIGN.md          # Protocol thực nghiệm
+│   └── experiments/results/          # Run summaries (+ template)
 │
 ├── agent-documents/                  # Spec cho agent & developer (Markdown)
 │   ├── README.md
@@ -73,7 +77,7 @@ ecommerce-clickstream-analytics/
 | Thư mục | Layer | Vai trò |
 |---|---|---|
 | `apps/web` | 1 (+ UI FOMO ở 6) | Website demo + Tracking SDK |
-| `loadgen/` | 1 | Playwright / k6 |
+| `loadgen/` | 1 | Playwright / k6 / eval scripts |
 | `apps/ingestion-api` | 2 | HTTP ingestion, produce Redpanda |
 | `infra/redpanda` | 3 | Broker config |
 | `apps/spark-jobs` | 4 | Stream / batch processing |
