@@ -1,0 +1,36 @@
+---
+description: Git commit conventions for ecommerce-clickstream-analytics
+alwaysApply: true
+---
+
+# Commit Rules (Quy ước commit)
+
+Nguồn Markdown: `agent-documents/commit-rules.md`. Khi sửa rule này, cập nhật đồng bộ file Markdown nguồn.
+
+## Định dạng
+
+```text
+type(scope): short summary in English
+
+Optional body explaining why.
+```
+
+Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`.
+
+Scope gợi ý: `web`, `ingestion`, `sdk`, `loadgen`, `spark`, `infra`, `agent`, `schema`.
+
+Subject tiếng Anh, tập trung **why**. Chỉ commit khi người dùng yêu cầu tường minh.
+
+## Ví dụ tốt
+
+- `docs(agent): restructure layer specs for agent onboarding`
+- `feat(ingestion): accept batched clickstream events`
+- `fix(web): sample mouse moves to avoid request storms`
+
+## An toàn
+
+- Không commit `.env` / secrets.
+- Không `--no-verify` trừ khi được yêu cầu rõ.
+- Không force push `main`/`master`.
+- Không đổi `git config`.
+- Đổi rules: cập nhật cả Markdown nguồn và `.mdc` (cùng commit khi có thể).

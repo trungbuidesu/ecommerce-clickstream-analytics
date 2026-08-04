@@ -1,0 +1,68 @@
+---
+description: Coding conventions for ecommerce-clickstream-analytics
+alwaysApply: true
+---
+
+# Coding Rules (Quy ước viết code)
+
+Nguồn Markdown: `agent-documents/coding-rules.md`. Khi sửa rule này, cập nhật đồng bộ file Markdown nguồn.
+
+## Nguyên tắc chung
+
+- Functional style khi ngôn ngữ hỗ trợ.
+- Comments trong code: tiếng Anh.
+- Chỉ sửa phần liên quan tới task — không format/refactor hàng loạt ngoài phạm vi.
+- Không xóa whitespace ngoài vùng đang sửa.
+- Không commit secrets (`.env`); dùng `.env.example`.
+
+## Stack mặc định
+
+- Web (L1): React + Vite + TypeScript + TailwindCSS
+- Ingestion (L2): FastAPI
+- Broker: Redpanda
+- Processing (L4): Spark Structured Streaming
+- Storage: Redis, InfluxDB, MinIO
+
+Đặt code đúng path trong `agent-documents/repository-structure.md`.
+
+## Layer boundaries
+
+- Ingestion: stateless — chỉ validate + normalize + produce. Không heatmap/aggregation/ML.
+- Tracking SDK: bắt buộc buffer + batch (200–500ms); không gửi từng mouse_move raw.
+- Spark: windowing / binning / routing — không nhét vào API.
+- Layer 3–6 chưa có code: không bịa API/endpoint chưa mô tả trong docs.
+
+## Data & privacy
+
+- Payload có `schema_version`.
+- Event có `event_id`, `session_id`, timestamps phù hợp.
+- Không log/payload password, token, form checkout, PII thô.
+- Tôn trọng `data-track-mask="true"`.
+
+## Style nhanh
+
+- TypeScript/React: functional components; `data-track-id` trên vùng tương tác quan trọng.
+- FastAPI: Pydantic models; handler mỏng; tách validation và producer.
+
+## Cấu trúc code (god files / circular / mixed concerns)
+
+- Tránh god file: `tracker.ts` / `main.py` > ~300–400 dòng ôm UI + buffer + network + schema.
+- Tránh god object: một module nắm session + DOM + batch + retry + privacy.
+- Tránh mixed concerns: một file = một concern (UI *hoặc* tracking *hoặc* schema *hoặc* producer).
+- Contract dùng chung → `packages/event-schema` / `lib/eventSchema.ts`; được gom type cùng domain trong file schema, không copy vào component.
+- Tránh circular import giữa `apps/*` (web ↛ ingestion; ingestion ↛ spark).
+- Dependency một chiều: L1 → L2 → L3 → L4 → L5 → L6.
+- Typing chặt: TS `strict`, hạn chế `any` (dùng `unknown` + narrow); Python dùng Pydantic, tránh `dict` túi bụi cho event contract.
+
+## Anti-patterns cần tránh
+
+- Tránh gửi từng `mouse_move` → batch 200–500ms.
+- Tránh tracking gắn cứng `#buy-btn` → dùng `data-track-*` / DataLayer.
+- Tránh aggregation/heatmap/active-users trong FastAPI → Spark (L4).
+- Tránh session/state dài hạn trong Ingestion → API stateless.
+- Tránh đổi contract một phía / bỏ `schema_version` → cập nhật đồng bộ các phía.
+- Tránh log/payload PII, form checkout, token → mask / không thu thập.
+- Tránh nhét Spark/loadgen vào `apps/web` → `apps/spark-jobs`, `loadgen/`.
+- Tránh bịa endpoint L3–6 chưa có trong docs → mở rộng spec trước.
+
+Trước khi xong: đọc layer spec liên quan; không phá data contract; không vi phạm cấu trúc / anti-patterns trên.

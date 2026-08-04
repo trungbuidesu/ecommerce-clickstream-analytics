@@ -1,0 +1,42 @@
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+.npm
+.vite/
+
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.eggs/
+uv.toml.local
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Coverage / reports
+coverage/
+htmlcov/
+.coverage
+*.lcov
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Build / logs
+*.log
+*.tsbuildinfo
