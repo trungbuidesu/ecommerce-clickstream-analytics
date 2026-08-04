@@ -4,8 +4,12 @@ Bộ tài liệu thiết kế và quy ước cho dự án **ecommerce-clickstrea
 
 **Bắt đầu từ:** [`AGENTS.md`](../AGENTS.md) (orchestration).
 
+Hub người đọc / GitHub: [`README.md`](../README.md). Runbook local: [`docs/GETTING_STARTED.md`](../docs/GETTING_STARTED.md).
+
 | File | Vai trò |
 |---|---|
+| [../README.md](../README.md) | Entry root: quick start, ports, links |
+| [../docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md) | Runbook bring-up + verify 3 path |
 | [system-overview.md](./system-overview.md) | Tổng quan hệ thống, Hot/Cold Path, data contract rút gọn |
 | [layers/README.md](./layers/README.md) | Index 6 layer + sơ đồ end-to-end |
 | [layers/layer-01-data-collection.md](./layers/layer-01-data-collection.md) | Layer 1 – thu thập & giả lập |

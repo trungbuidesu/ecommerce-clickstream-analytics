@@ -8,6 +8,10 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
+    // Slow actions when PW_SLOW_MO is set (e.g. PW_SLOW_MO=400 for headed demos)
+    launchOptions: {
+      slowMo: process.env.PW_SLOW_MO ? Number(process.env.PW_SLOW_MO) : 0,
+    },
   },
   projects: [
     {

@@ -174,6 +174,8 @@ Sau Ingestion: flatten thành normalized event + `ingest_timestamp`, produce và
 
 | Path | Vai trò |
 |---|---|
+| [`README.md`](../README.md) | Entry root: overview, quick start, ports |
+| [`docs/GETTING_STARTED.md`](../docs/GETTING_STARTED.md) | Runbook local end-to-end |
 | [`AGENTS.md`](../AGENTS.md) | Orchestration cho AI agent |
 | [`repository-structure.md`](./repository-structure.md) | Cây thư mục monorepo mục tiêu |
 | [`coding-rules.md`](./coding-rules.md) / [`commit-rules.md`](./commit-rules.md) | Quy ước code & commit |
