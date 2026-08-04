@@ -23,6 +23,7 @@ uv.toml.local
 .env
 .env.*
 !.env.example
+!.env.docker
 
 # Coverage / reports
 coverage/

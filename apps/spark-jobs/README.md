@@ -17,7 +17,8 @@ docker compose up -d --build spark-clickstream
 docker compose logs -f spark-clickstream
 ```
 
-In-compose env uses `redpanda:9092`, `redis:6379`, `influxdb:8086`, `minio:9000`.
+In-compose env uses `redpanda:9092`, `redis:6379`, `influxdb:8086`, `minio:9000`.  
+Demo defaults also live in tracked [`.env.docker`](./.env.docker) (copied into the image).
 
 ## Local run (optional)
 
