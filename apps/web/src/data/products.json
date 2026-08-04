@@ -1,0 +1,56 @@
+[
+  {
+    "id": "iphone-15-pro",
+    "name": "iPhone 15 Pro",
+    "price": 999,
+    "category": "phones",
+    "description": "Thiết kế titanium, chip A17 Pro và hệ thống camera nâng cao.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=iPhone+15+Pro",
+    "variants": ["128GB", "256GB", "512GB"]
+  },
+  {
+    "id": "galaxy-s24",
+    "name": "Galaxy S24",
+    "price": 799,
+    "category": "phones",
+    "description": "Flagship Android với màn hình sáng và tính năng AI.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=Galaxy+S24",
+    "variants": ["128GB", "256GB"]
+  },
+  {
+    "id": "pixel-8",
+    "name": "Pixel 8",
+    "price": 699,
+    "category": "phones",
+    "description": "Trải nghiệm Android thuần với khả năng chụp ảnh tính toán mạnh.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=Pixel+8",
+    "variants": ["128GB", "256GB"]
+  },
+  {
+    "id": "airpods-pro",
+    "name": "AirPods Pro",
+    "price": 249,
+    "category": "audio",
+    "description": "Chống ồn chủ động và âm thanh thích ứng.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=AirPods+Pro",
+    "variants": ["Standard"]
+  },
+  {
+    "id": "sony-wh1000xm5",
+    "name": "Sony WH-1000XM5",
+    "price": 399,
+    "category": "audio",
+    "description": "Tai nghe chống ồn hàng đầu trong phân khúc.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=Sony+XM5",
+    "variants": ["Black", "Silver"]
+  },
+  {
+    "id": "ipad-air",
+    "name": "iPad Air",
+    "price": 599,
+    "category": "tablets",
+    "description": "Máy tính bảng mỏng nhẹ, mạnh mẽ cho công việc và sáng tạo.",
+    "image": "https://placehold.co/600x600/e2e8f0/334155?text=iPad+Air",
+    "variants": ["64GB", "256GB"]
+  }
+]

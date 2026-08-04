@@ -1,25 +1,9 @@
-:root {
-  font-family: system-ui, Segoe UI, Roboto, sans-serif;
-  line-height: 1.5;
-  color: #0f172a;
-  background: #f8fafc;
-}
+@import 'tailwindcss';
 
 body {
   margin: 0;
-}
-
-main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
-}
-
-h1 {
-  font-size: 1.75rem;
-  margin-bottom: 0.5rem;
-}
-
-p {
-  color: #475569;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: system-ui, Segoe UI, Roboto, sans-serif;
 }

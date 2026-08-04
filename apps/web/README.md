@@ -1,11 +1,12 @@
-# Web (Layer 1 scaffold)
+# Web (Layer 1 – Data Collection)
 
-Minimal Vite + React + TypeScript app. Tracking SDK and shop routes come later.
+E-commerce demo + DataLayer + Tracking SDK (batch via `fetch` / `sendBeacon`).
 
 ## Setup
 
 ```bash
 npm ci
+cp .env.example .env
 ```
 
 ## Scripts
@@ -17,3 +18,12 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Architecture notes
+
+Chi tiết các module quan trọng trong `src/`: [agent-documents/apps-web-src.md](../../agent-documents/apps-web-src.md).
+
+## Notes
+
+- `VITE_INGESTION_URL` defaults to `http://localhost:8000`.
+- Batch posts are fail-soft until Layer 2 Ingestion is ready.
