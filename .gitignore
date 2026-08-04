@@ -40,3 +40,8 @@ Thumbs.db
 # Build / logs
 *.log
 *.tsbuildinfo
+
+# Spark local checkpoints / cold spill
+data/spark-checkpoints/
+data/spark-cold/
+apps/spark-jobs/data/

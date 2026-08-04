@@ -53,5 +53,117 @@ services:
       - ./infra/redpanda/console-config.yml:/etc/redpanda/console-config.yml:ro
     restart: unless-stopped
 
+  # Layer 4/5 minimal sinks (host ports avoid common clashes)
+  redis:
+    image: redis:7-alpine
+    container_name: clickstream-redis
+    ports:
+      - "16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: clickstream-influxdb
+    ports:
+      - "8087:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: clickstream-admin
+      DOCKER_INFLUXDB_INIT_ORG: clickstream
+      DOCKER_INFLUXDB_INIT_BUCKET: heatmap
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: clickstream-dev-token
+      DOCKER_INFLUXDB_INIT_RETENTION: 7d
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: clickstream-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "19000:9000"
+      - "19001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: clickstream-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb -p local/clickstream || true;
+      exit 0;
+      "
+    restart: "no"
+
+  spark-clickstream:
+    build:
+      context: ./apps/spark-jobs
+      dockerfile: Dockerfile
+    container_name: clickstream-spark
+    depends_on:
+      redis:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
+    environment:
+      REDPANDA_BOOTSTRAP_SERVERS: redpanda:9092
+      KAFKA_TOPIC: clickstream.raw-events
+      KAFKA_STARTING_OFFSETS: earliest
+      SPARK_MASTER: "local[*]"
+      CHECKPOINT_PATH: /tmp/spark-checkpoints/clickstream
+      WINDOW_DURATION: "5 seconds"
+      WATERMARK_DELAY: "30 seconds"
+      BIN_SIZE: "10"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_TTL_SEC: "120"
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: clickstream-dev-token
+      INFLUX_ORG: clickstream
+      INFLUX_BUCKET: heatmap
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: clickstream
+      MINIO_SECURE: "false"
+      SPARK_PACKAGES: org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5
+    volumes:
+      - spark-checkpoints:/tmp/spark-checkpoints
+    restart: unless-stopped
+
 volumes:
   redpanda-data:
+  influxdb-data:
+  minio-data:
+  spark-checkpoints:

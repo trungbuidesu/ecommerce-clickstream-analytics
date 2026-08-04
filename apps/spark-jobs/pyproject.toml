@@ -1,0 +1,38 @@
+[project]
+name = "spark-jobs"
+version = "0.1.0"
+description = "Layer 4 PySpark clickstream / mouse-tracking jobs"
+requires-python = ">=3.12"
+dependencies = [
+    "redis>=5.0.0",
+    "influxdb-client>=1.40.0",
+    "minio>=7.2.0",
+    "python-dotenv>=1.0.0",
+    # PySpark: prefer running via Docker (apps/spark-jobs/Dockerfile) on Windows.
+    # Optional local: install JDK 17+ then `uv add pyspark`.
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["streaming", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Docker Spark image is Python 3.10 (no datetime.UTC)
+"streaming/sinks.py" = ["UP017"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
