@@ -109,6 +109,7 @@ Hướng dẫn đầy đủ: **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md
 | Path | Vai trò |
 |---|---|
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Runbook local end-to-end |
+| [docs/STREAMING_CONCEPTS.md](docs/STREAMING_CONCEPTS.md) | Window, watermark, bin, SDK batch vs Spark |
 | [agent-documents/system-overview.md](agent-documents/system-overview.md) | Tổng quan hệ thống + data contract |
 | [agent-documents/layers/README.md](agent-documents/layers/README.md) | Index 6 layer |
 | [AGENTS.md](AGENTS.md) | Orchestration cho AI agent |
