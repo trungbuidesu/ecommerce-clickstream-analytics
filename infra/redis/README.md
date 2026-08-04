@@ -1,14 +1,20 @@
-# Redis (Layer 4/5 hot aggregation – minimal)
+# Redis (Layer 5 – Hot Path)
 
 ## Local
 
-- Host: `localhost:16379` (mapped from container `6379`)
-- No password (demo only)
+| | |
+|---|---|
+| Host | `localhost:16379` → container `6379` |
+| Auth | none (demo only) |
+| TTL | **120 seconds** (`REDIS_TTL_SEC`) — chốt Layer 5 |
 
-## Key contract (Layer 4)
+## Key contract (chốt)
 
 ```text
-page:{page_type}:active_users = <approx distinct session count>
+page:{page_type}:active_users = <approx distinct session count in recent window>
 ```
 
-TTL demo: ~120 seconds (refined in Layer 5).
+Example: `page:product_list:active_users` → `1`
+
+Writer: Spark Layer 4 (`foreachBatch`).  
+Reader (Layer 6): FOMO badge / `fomo-api` — `GET` by key, target latency &lt; 10ms.

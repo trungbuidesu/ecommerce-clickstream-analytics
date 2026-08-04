@@ -98,15 +98,51 @@ def write_influx_heatmap(agg_df: DataFrame, settings: Settings) -> int:
     return len(points)
 
 
-def write_minio_parquet(filtered_df: DataFrame, settings: Settings) -> int:
-    """Ghi Parquet filtered events lên MinIO (cold path tối thiểu).
+def _upload_parquet_prefix(
+    out_df: DataFrame,
+    settings: Settings,
+    prefix: str,
+    tmp_label: str,
+) -> tuple[int, int]:
+    """Write coalesce(1) Parquet locally then upload objects under prefix."""
+    count = out_df.count()
+    with tempfile.TemporaryDirectory(prefix=tmp_label) as tmp:
+        local_path = f"{tmp}/part"
+        out_df.coalesce(1).write.mode("overwrite").parquet(local_path)
+
+        client = Minio(
+            settings.minio_endpoint,
+            access_key=settings.minio_access_key,
+            secret_key=settings.minio_secret_key,
+            secure=settings.minio_secure,
+        )
+        if not client.bucket_exists(settings.minio_bucket):
+            client.make_bucket(settings.minio_bucket)
+
+        uploaded = 0
+        for name in os.listdir(local_path):
+            if not name.endswith(".parquet"):
+                continue
+            file_path = os.path.join(local_path, name)
+            object_name = f"{prefix}/{name}"
+            client.fput_object(
+                settings.minio_bucket,
+                object_name,
+                file_path,
+                content_type="application/octet-stream",
+            )
+            uploaded += 1
+    return count, uploaded
+
+
+def write_minio_raw_parquet(filtered_df: DataFrame, settings: Settings) -> int:
+    """Ghi Parquet filtered events lên MinIO (cold raw/).
 
     Path: raw/dt=YYYY-MM-DD/hour=HH/part-....parquet
     """
     if filtered_df.rdd.isEmpty():
         return 0
 
-    count = filtered_df.count()
     now = datetime.now(UTC)
     prefix = f"raw/dt={now:%Y-%m-%d}/hour={now:%H}"
 
@@ -132,47 +168,71 @@ def write_minio_parquet(filtered_df: DataFrame, settings: Settings) -> int:
     ]
     out_df = filtered_df.select(*cols)
 
-    with tempfile.TemporaryDirectory(prefix="spark-cold-") as tmp:
-        local_path = f"{tmp}/part"
-        out_df.coalesce(1).write.mode("overwrite").parquet(local_path)
-
-        client = Minio(
-            settings.minio_endpoint,
-            access_key=settings.minio_access_key,
-            secret_key=settings.minio_secret_key,
-            secure=settings.minio_secure,
+    try:
+        count, uploaded = _upload_parquet_prefix(
+            out_df, settings, prefix, "spark-raw-"
         )
-        if not client.bucket_exists(settings.minio_bucket):
-            client.make_bucket(settings.minio_bucket)
+        logger.info(
+            "sink_minio_raw_ok rows=%s objects=%s prefix=%s",
+            count,
+            uploaded,
+            prefix,
+        )
+        return count
+    except Exception:
+        logger.exception("sink_minio_raw_fail")
+        raise
 
-        uploaded = 0
-        try:
-            for name in os.listdir(local_path):
-                if not name.endswith(".parquet"):
-                    continue
-                file_path = os.path.join(local_path, name)
-                object_name = f"{prefix}/{name}"
-                client.fput_object(
-                    settings.minio_bucket,
-                    object_name,
-                    file_path,
-                    content_type="application/octet-stream",
-                )
-                uploaded += 1
-            logger.info(
-                "sink_minio_ok rows=%s objects=%s prefix=%s",
-                count,
-                uploaded,
-                prefix,
-            )
-        except Exception:
-            logger.exception("sink_minio_fail")
-            raise
-    return count
+
+def write_minio_agg_parquet(agg_df: DataFrame, settings: Settings) -> int:
+    """Ghi Parquet window aggregates lên MinIO (cold agg/).
+
+    Path: agg/dt=YYYY-MM-DD/hour=HH/part-....parquet
+    Columns: page_type, bin_x, bin_y, count (+ window bounds if present).
+    """
+    if agg_df.rdd.isEmpty():
+        return 0
+
+    now = datetime.now(UTC)
+    prefix = f"agg/dt={now:%Y-%m-%d}/hour={now:%H}"
+
+    cols = [
+        c
+        for c in [
+            "window_start",
+            "window_end",
+            "page_type",
+            "bin_x",
+            "bin_y",
+            "count",
+            "active_sessions",
+        ]
+        if c in agg_df.columns
+    ]
+    out_df = agg_df.select(*cols)
+
+    try:
+        count, uploaded = _upload_parquet_prefix(
+            out_df, settings, prefix, "spark-agg-"
+        )
+        logger.info(
+            "sink_minio_agg_ok rows=%s objects=%s prefix=%s",
+            count,
+            uploaded,
+            prefix,
+        )
+        return count
+    except Exception:
+        logger.exception("sink_minio_agg_fail")
+        raise
+
+
+# Back-compat alias for earlier Layer 4 call sites
+write_minio_parquet = write_minio_raw_parquet
 
 
 def make_agg_foreach_batch(settings: Settings) -> Any:
-    """Closure foreachBatch cho stream aggregation → Redis + Influx."""
+    """Closure foreachBatch: Redis + Influx + MinIO agg/ Parquet."""
 
     def _fn(batch_df: DataFrame, batch_id: int) -> None:
         started = datetime.now(UTC)
@@ -185,6 +245,7 @@ def make_agg_foreach_batch(settings: Settings) -> Any:
         try:
             write_redis_active_users(batch_df, settings)
             write_influx_heatmap(batch_df, settings)
+            write_minio_agg_parquet(batch_df, settings)
             duration_ms = (datetime.now(UTC) - started).total_seconds() * 1000
             logger.info(
                 "agg_batch_done batch_id=%s window_rows=%s duration_ms=%.2f",
@@ -200,7 +261,7 @@ def make_agg_foreach_batch(settings: Settings) -> Any:
 
 
 def make_cold_foreach_batch(settings: Settings) -> Any:
-    """Closure foreachBatch cho filtered events → MinIO Parquet."""
+    """Closure foreachBatch cho filtered events → MinIO raw/ Parquet."""
 
     def _fn(batch_df: DataFrame, batch_id: int) -> None:
         started = datetime.now(UTC)
@@ -211,7 +272,7 @@ def make_cold_foreach_batch(settings: Settings) -> Any:
             rows,
         )
         try:
-            write_minio_parquet(batch_df, settings)
+            write_minio_raw_parquet(batch_df, settings)
             duration_ms = (datetime.now(UTC) - started).total_seconds() * 1000
             logger.info(
                 "cold_batch_done batch_id=%s filtered_rows=%s duration_ms=%.2f",

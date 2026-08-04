@@ -53,7 +53,8 @@ services:
       - ./infra/redpanda/console-config.yml:/etc/redpanda/console-config.yml:ro
     restart: unless-stopped
 
-  # Layer 4/5 minimal sinks (host ports avoid common clashes)
+  # Layer 4/5 storage (host ports avoid common clashes)
+  # Redis hot path: keys page:{page_type}:active_users, TTL via Spark REDIS_TTL_SEC=120
   redis:
     image: redis:7-alpine
     container_name: clickstream-redis
@@ -66,6 +67,7 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Influx hot path: measurement heatmap_bins; bucket retention 7d (Layer 5 chốt)
   influxdb:
     image: influxdb:2.7
     container_name: clickstream-influxdb
@@ -78,6 +80,7 @@ services:
       DOCKER_INFLUXDB_INIT_ORG: clickstream
       DOCKER_INFLUXDB_INIT_BUCKET: heatmap
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: clickstream-dev-token
+      # Layer 5: retention 7 days (applies on first init only)
       DOCKER_INFLUXDB_INIT_RETENTION: 7d
     volumes:
       - influxdb-data:/var/lib/influxdb2
@@ -88,6 +91,7 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # MinIO cold path: prefixes raw/ + agg/ under bucket clickstream
   minio:
     image: minio/minio:latest
     container_name: clickstream-minio
@@ -118,6 +122,8 @@ services:
       sleep 5;
       mc alias set local http://minio:9000 minioadmin minioadmin;
       mc mb -p local/clickstream || true;
+      echo '' | mc pipe local/clickstream/raw/.keep || true;
+      echo '' | mc pipe local/clickstream/agg/.keep || true;
       exit 0;
       "
     restart: "no"
@@ -147,10 +153,12 @@ services:
       BIN_SIZE: "10"
       REDIS_HOST: redis
       REDIS_PORT: "6379"
+      # Layer 5 chốt: Redis key TTL 120s
       REDIS_TTL_SEC: "120"
       INFLUX_URL: http://influxdb:8086
       INFLUX_TOKEN: clickstream-dev-token
       INFLUX_ORG: clickstream
+      # Layer 5: bucket heatmap retention 7d (set at Influx init)
       INFLUX_BUCKET: heatmap
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: minioadmin
