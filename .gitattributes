@@ -1,0 +1,2 @@
+﻿# Keep shell scripts LF for Docker/Linux containers
+*.sh text eol=lf
