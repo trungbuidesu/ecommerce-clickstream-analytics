@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB-Clickstream
+    type: influxdb
+    access: proxy
+    uid: influx-clickstream
+    isDefault: true
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: clickstream
+      defaultBucket: heatmap
+      tlsSkipVerify: true
+    secureJsonData:
+      token: clickstream-dev-token

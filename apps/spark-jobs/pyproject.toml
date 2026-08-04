@@ -8,6 +8,7 @@ dependencies = [
     "influxdb-client>=1.40.0",
     "minio>=7.2.0",
     "python-dotenv>=1.0.0",
+    "pyarrow>=18.0.0",
     # PySpark: prefer running via Docker (apps/spark-jobs/Dockerfile) on Windows.
     # Optional local: install JDK 17+ then `uv add pyspark`.
 ]

@@ -170,8 +170,49 @@ services:
       - spark-checkpoints:/tmp/spark-checkpoints
     restart: unless-stopped
 
+  # Layer 6: FOMO API (host 18000 avoids clash with local ingestion :8000)
+  fomo-api:
+    build:
+      context: ./apps/fomo-api
+      dockerfile: Dockerfile
+    container_name: clickstream-fomo-api
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "18000:8000"
+    environment:
+      APP_NAME: fomo-api
+      LOG_LEVEL: INFO
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    restart: unless-stopped
+
+  # Layer 6: Grafana heatmap (host 13000 avoids clash with local :3000)
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: clickstream-grafana
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "13000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
 volumes:
   redpanda-data:
   influxdb-data:
   minio-data:
   spark-checkpoints:
+  grafana-data:
