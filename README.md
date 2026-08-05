@@ -109,6 +109,7 @@ Hướng dẫn đầy đủ: **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md
 | Path | Vai trò |
 |---|---|
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | Runbook local end-to-end |
+| [documents/dac-ta-he-thong-clickstream.md](documents/dac-ta-he-thong-clickstream.md) | Đặc tả học thuật hệ thống clickstream (+ PDF qua `documents/export-pdf.ps1`) |
 | [docs/STREAMING_CONCEPTS.md](docs/STREAMING_CONCEPTS.md) | Window, watermark, bin, SDK batch vs Spark |
 | [docs/EXPERIMENT_DESIGN.md](docs/EXPERIMENT_DESIGN.md) | Protocol thực nghiệm (Playwright + k6 + metrics) |
 | [docs/experiments/results/k6-light-20260805T053539/REPORT.md](docs/experiments/results/k6-light-20260805T053539/REPORT.md) | Báo cáo mẫu k6 light (metrics + diagram) |
